@@ -29,16 +29,30 @@ jobs:
           cp index.html www/index.html
           sed -i '/fonts.googleapis.com/d' www/index.html
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "uz.kundalik.app",
             "appName": "Kundalik",
             "webDir": "www",
-            "backgroundColor": "#0f766e"
+            "backgroundColor": "#0f766e",
+            "plugins": { "LocalNotifications": { "smallIcon": "ic_stat_kundalik" } }
           }
           EOF
           npx cap add android
+          python3 - <<'PY'
+          import os
+          man = "android/app/src/main/AndroidManifest.xml"
+          s = open(man, encoding="utf-8").read()
+          add = ""
+          for p in ["POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM", "RECEIVE_BOOT_COMPLETED", "VIBRATE", "WAKE_LOCK", "ACCESS_NETWORK_STATE"]:
+              if "android.permission." + p not in s:
+                  add += '    <uses-permission android:name="android.permission.' + p + '" />\n'
+          open(man, "w", encoding="utf-8").write(s.replace("</manifest>", add + "</manifest>"))
+          d = "android/app/src/main/res/drawable"
+          os.makedirs(d, exist_ok=True)
+          open(d + "/ic_stat_kundalik.xml", "w").write('<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#FFFFFFFF" android:pathData="M6,2h11a2,2 0,0 1,2 2v16a2,2 0,0 1,-2 2H6a2,2 0,0 1,-2 -2V4a2,2 0,0 1,2 -2zM8,6v2h7V6zM8,10v2h7v-2zM8,14v2h5v-2z"/></vector>')
+          PY
           npx cap sync android
 
       - uses: actions/setup-python@v5
